@@ -1,0 +1,28 @@
+# PlatformIO build output and downloaded toolchains. Hundreds of MB, all of
+# it regenerable with `pio run`. Never commit this.
+.pio/
+.pioenvs/
+.piolibdeps/
+
+# Editor
+.vscode/
+.idea/
+*.swp
+
+# Host test binary (rebuild with `make -C test`)
+test/test_flight_logic
+
+# Build artifacts
+*.o
+*.elf
+*.bin
+*.hex
+
+# OS
+.DS_Store
+Thumbs.db
+
+# NOTE: measurement logs (*.csv) are deliberately NOT ignored. The whole
+# point of this project is the data, so commit the runs you want to keep --
+# ideally in a logs/ folder with a note saying which build and card produced
+# each one.
