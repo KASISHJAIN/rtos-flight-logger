@@ -8,7 +8,7 @@ void log_init(uint32_t baud) {
     delay(300);
 }
 
-void log_printf(const char* fmt, ...) {
+void diag_printf(const char* fmt, ...) {
     char buf[160];
     buf[0] = '#';
     buf[1] = ' ';

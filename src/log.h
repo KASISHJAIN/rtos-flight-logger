@@ -5,7 +5,7 @@
 // Diagnostic logging to the console.
 //
 // Arduino's Print class has no printf(); ESP32 adds one, STM32duino does not.
-// So diagnostics go through log_printf, which is vsnprintf-based and
+// So diagnostics go through diag_printf, which is vsnprintf-based and
 // therefore subject to the newlib-nano limits described in fmt.h:
 //
 //   USE %d %ld %lu %u %s %c and nothing else.
@@ -16,8 +16,8 @@
 // ---------------------------------------------------------------------------
 
 void log_init(uint32_t baud);
-void log_printf(const char* fmt, ...);
+void diag_printf(const char* fmt, ...);
 void log_raw(const char* buf, uint32_t len);   // data path: no prefix added
 void log_flush();
 
-#define LOGF(...) log_printf(__VA_ARGS__)
+#define LOGF(...) diag_printf(__VA_ARGS__)
