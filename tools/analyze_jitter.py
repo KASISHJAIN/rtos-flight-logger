@@ -23,11 +23,23 @@ def load(path):
     """
     dts, alts, ts = [], [], []
     with open(path, newline="") as fh:
-        rows = [ln for ln in fh if not ln.lstrip().startswith("#")]
+        # NUL bytes come from the ESP32's boot ROM at reset and make the csv
+        # module raise outright, so strip them before parsing.
+        rows = [ln.replace("\0", "") for ln in fh
+                if not ln.lstrip().startswith("#")]
+        # A capture started after the board booted has no header line, and
+        # DictReader would silently treat the first data row as column names.
+        if not any(ln.startswith("seq,") for ln in rows[:5]):
+            rows.insert(0, "seq,t_us,dt_us,pressure_pa,temp_c,alt_m,phase\n")
         for row in csv.DictReader(rows):
+            # Short or malformed lines (ESP32 boot-ROM output, a line cut in
+            # half when the capture started) give None for a missing column.
+            raw = row.get("dt_us")
+            if raw is None:
+                continue
             try:
-                dt = int(row["dt_us"])
-            except (KeyError, ValueError):
+                dt = int(raw)
+            except (TypeError, ValueError):
                 continue
             if dt <= 0:                      # first sample of the run
                 continue

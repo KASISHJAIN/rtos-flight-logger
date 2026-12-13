@@ -26,3 +26,6 @@ Thumbs.db
 # point of this project is the data, so commit the runs you want to keep --
 # ideally in a logs/ folder with a note saying which build and card produced
 # each one.
+
+# Throwaway hardware test, not part of the project
+tools/blink/

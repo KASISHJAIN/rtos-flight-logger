@@ -16,7 +16,7 @@ bool fs_init() {
 
 bool fs_publish(uint64_t t_us, float altitude_m) {
     if (xSemaphoreTake(s_mutex, LOCK_WAIT) != pdTRUE) {
-        s_lock_timeouts++;
+        s_lock_timeouts = s_lock_timeouts + 1;   // ++ on volatile is deprecated in C++20
         return false;
     }
     s_shared.t_us       = t_us;

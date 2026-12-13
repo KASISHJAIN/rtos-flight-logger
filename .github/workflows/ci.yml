@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  host-tests:
+    name: Flight logic tests + firmware syntax check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # The flight state machine has no FreeRTOS or Arduino dependency, so it
+      # runs against synthetic trajectories on a plain Linux box.
+      - name: Flight logic tests
+        run: make -C test run
+
+      # Compile-checks every firmware file for both platform branches, both
+      # builds, simulated and hardware configuration, and every fault mode.
+      - name: Firmware syntax check
+        run: make -C test syntax
+
+  build:
+    name: Build ${{ matrix.env }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        env:
+          - esp32_rtos
+          - esp32_base
+          - esp32_bringup
+          - nucleo_rtos
+          - nucleo_base
+          - nucleo_bringup
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      # Toolchains are hundreds of MB; caching keeps later runs to ~1 minute.
+      - name: Cache PlatformIO
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.platformio
+            .pio
+          key: pio-${{ matrix.env }}-${{ hashFiles('platformio.ini') }}
+          restore-keys: pio-${{ matrix.env }}-
+
+      - name: Install PlatformIO
+        run: pip install -U platformio
+
+      - name: Build
+        run: pio run -e ${{ matrix.env }}

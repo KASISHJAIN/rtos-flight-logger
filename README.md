@@ -1,5 +1,7 @@
 # RTOS Flight Logger
 
+[![CI](https://github.com/KASISHJAIN/rtos-flight-logger/actions/workflows/ci.yml/badge.svg)](https://github.com/KASISHJAIN/rtos-flight-logger/actions/workflows/ci.yml)
+
 A FreeRTOS rebuild of a single-loop rocket avionics logger, built to answer
 one question with numbers: **does the sampling interval hold when the log
 sink stalls?**
@@ -187,6 +189,53 @@ The two numbers to report are **standard deviation of the interval** and
 identical in both builds, so the comparison is reproducible instead of waiting
 on the card's whims. Run it both ways — injected for repeatability, clean for
 honesty — and report the clean numbers as the result.
+
+## Results
+
+Five-minute bench runs on an ESP32-D0WD-V3 at 240 MHz, both builds on the
+same board under identical conditions.
+
+| run | samples | mean (ms) | std deviation (ms) | p99 (ms) | worst case (ms) | missed deadlines |
+|---|---|---|---|---|---|---|
+| baseline, single loop | 4,007 | 74.49 | 28.08 | 250.00 | 250.00 | 2.50% |
+| RTOS, five tasks | 5,970 | 50.00 | **0.01** | 50.01 | 50.48 | **0.00%** |
+
+"Missed deadlines" counts samples arriving more than 1.5x the nominal 50 ms
+interval. Raw logs are in `logs/`.
+
+Two separate effects show up here:
+
+- **The baseline median is 70 ms, not 50.** `delay()` is relative, so the
+  sensor conversion and the write are added to every cycle rather than
+  absorbed into it. The RTOS build does the same work and still lands on
+  50.00 ms, because `vTaskDelayUntil` wakes at absolute times.
+- **The baseline p99 is 250 ms.** That is the injected stall, and it is where
+  2.5% of samples went missing. The RTOS build's p99 is 50.01 ms: the sensor
+  task preempts the stalled logger and keeps its cadence.
+
+### Conditions, stated plainly
+
+These runs used the **simulated sensor** (`SENSOR_SIM=1`, charging itself
+20 ms of busy-wait per read to stand in for a BMP280 conversion) and the
+**serial sink** (`LOG_SINK=1`), with `INJECT_SD_STALL=1` applying an
+identical 180 ms stall every 40th write to **both** builds. So this measures
+the scheduling difference under a controlled, reproducible disturbance --
+not a real SD card's unpredictable housekeeping. The real-card measurement
+is the next step; see [docs/MEASUREMENT.md](docs/MEASUREMENT.md).
+
+### Stack usage, measured
+
+From the same runs, via `uxTaskGetStackHighWaterMark`:
+
+| task | allocated | peak used |
+|---|---|---|
+| sensor | 3,072 B | 18% |
+| logger | 4,608 B | 19% |
+| state | 2,560 B | 63% |
+| wdog | 2,048 B | 23% |
+
+The state task is the one carrying real depth; the rest are oversized and
+could be trimmed.
 
 ## Scope
 

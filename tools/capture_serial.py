@@ -37,8 +37,16 @@ def main():
 
     deadline = time.time() + args.seconds
     rows = 0
+    header = "seq,t_us,dt_us,pressure_pa,temp_c,alt_m,phase"
+    # utf-8 + replace: the ESP32's boot ROM emits garbage bytes at reset, and
+    # Windows' default cp1252 codec raises on them, killing the capture.
     with serial.Serial(args.port, args.baud, timeout=1) as port, \
-            open(args.out, "w", newline="") as out:
+            open(args.out, "w", newline="", encoding="utf-8",
+                 errors="replace") as out:
+        # Written unconditionally: a capture that starts after the board has
+        # already booted would otherwise miss the header and produce a CSV
+        # whose first data row gets mistaken for column names.
+        out.write(header + "\n")
         print(f"capturing {args.seconds:.0f} s from {args.port} -> {args.out}")
         while time.time() < deadline:
             raw = port.readline()
@@ -47,6 +55,8 @@ def main():
             line = raw.decode("utf-8", errors="replace").rstrip("\r\n")
             if not line:
                 continue
+            if line.startswith("seq,"):
+                continue                             # device's own header
             if line.startswith("#"):
                 print(line)                      # diagnostics, to the terminal
             else:

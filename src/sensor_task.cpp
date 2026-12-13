@@ -42,7 +42,7 @@ void sensorTask(void* arg) {
         // that would be the original bug wearing a different hat. Drop,
         // count, and keep the cadence.
         if (xQueueSend(g_sampleQueue, &r, 0) != pdTRUE) {
-            g_queueDrops++;
+            g_queueDrops = g_queueDrops + 1;     // ++ on volatile is deprecated in C++20
         } else {
             uint32_t waiting = (uint32_t)uxQueueMessagesWaiting(g_sampleQueue);
             if (waiting > g_queueHighWater) g_queueHighWater = waiting;
